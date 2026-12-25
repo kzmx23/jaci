@@ -77,11 +77,17 @@ It also reads file names, function names, option names and help texts, and regis
 ```json
 {
   "hooks": {
-    "PreToolUse": [{ "matcher": "Write", "hooks": [{ "type": "command", "command": "jaci hook pre-write", "timeout": 5 }] }],
-    "PostToolUse": [{ "matcher": "Write|Edit", "hooks": [{ "type": "command", "command": "jaci hook post-write", "timeout": 10 }] }]
+    "PreToolUse": [
+      { "matcher": "Write", "hooks": [{ "type": "command", "command": "C:/Users/me/.cargo/bin/jaci.exe", "args": ["hook", "pre-write"], "timeout": 5 }] }
+    ],
+    "PostToolUse": [
+      { "matcher": "Write|Edit", "hooks": [{ "type": "command", "command": "C:/Users/me/.cargo/bin/jaci.exe", "args": ["hook", "post-write"], "async": true }] }
+    ]
   }
 }
 ```
+
+With `args` the binary starts directly, without a shell. `async` keeps the agent from waiting for the index.
 
 **Before a write.** If a new script repeats an existing one, the write is stopped and the agent sees up to three scripts to read. The text is not lost: it is saved as a draft. When a separate script is really needed, one command puts the draft in place and records why:
 
