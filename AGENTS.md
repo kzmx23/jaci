@@ -19,5 +19,9 @@
 | `src/hook.rs` | Claude Code hooks and `keep` |
 | `src/view.rs` | what the commands print |
 | `src/bench.rs`, `src/doctor.rs` | quality and health checks |
+| `docs/` | the only place for facts about commands, settings and hooks; `README.md` links to it |
+| `claude/commands/jaci.md` | source of the `/jaci` command; the copy in `~/.claude/commands` is made from it |
+
+A change of a command, a setting, a limit or a message changes its page in `docs/` in the same commit.
 
 Before a commit: `cargo fmt`, `cargo clippy --all-targets -- -D warnings`, `cargo test`. After a change in ranking or in the hook, compare `jaci bench` and `jaci stops` with the previous numbers.

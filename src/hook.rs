@@ -217,17 +217,18 @@ pub fn keep(id: i64, reason: &str) -> Result<()> {
     let mut store = Store::open()?;
     let Some(decision) = store.decision(id)? else { bail!("no stopped write number {id}") };
     let project = scan::project_of(&config, &decision.path).context("the project of this script is no longer in config.toml")?;
-    let draft = Path::new(&project.root).join(&decision.draft);
+    let draft = format!("{}/{}", project.root, decision.draft);
     let target = Path::new(&decision.path);
     if target.exists() {
-        bail!("{} already exists; the draft is in {}", decision.path, draft.display());
+        let rest = if Path::new(&draft).exists() { format!("; the draft is in {draft}") } else { String::new() };
+        bail!("{} already exists{rest}", decision.path);
     }
-    let text = std::fs::read(&draft).with_context(|| format!("cannot read the draft {}", draft.display()))?;
+    let text = std::fs::read(&draft).with_context(|| format!("cannot read the draft {draft}"))?;
     std::fs::create_dir_all(target.parent().context("no target folder")?)?;
     std::fs::write(target, text).with_context(|| format!("cannot write {}", decision.path))?;
     store.set_reason(id, reason.trim())?;
     update::update_file(&mut store, &config, &decision.path)?;
-    std::fs::remove_file(&draft).with_context(|| format!("cannot remove the draft {}", draft.display()))?;
+    std::fs::remove_file(&draft).with_context(|| format!("cannot remove the draft {draft}"))?;
     println!("Written: {}", decision.path);
     Ok(())
 }

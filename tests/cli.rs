@@ -141,11 +141,10 @@ fn a_second_script_for_the_same_job_is_stopped_and_can_be_kept() {
     assert!(kept.status.success(), "{}", text(&kept));
     assert_eq!(std::fs::read_to_string(world.path("work/shop/jobs/get_bills.py")).unwrap(), copy_of_loader());
     assert!(text(&world.jaci("work/shop", &["show", "jobs/get_bills.py"])).contains("Loads monthly invoices"), "a kept script is indexed");
-    assert_eq!(
-        world.jaci("work/shop", &["keep", "1", "--reason", "the old one cannot read sheets"]).status.code(),
-        Some(2),
-        "never overwrites"
-    );
+    let again = world.jaci("work/shop", &["keep", "1", "--reason", "the old one cannot read sheets"]);
+    let message = String::from_utf8_lossy(&again.stderr);
+    assert_eq!(again.status.code(), Some(2), "never overwrites");
+    assert!(message.contains("already exists") && !message.contains("draft"), "the draft is gone: {message}");
 }
 
 #[test]
