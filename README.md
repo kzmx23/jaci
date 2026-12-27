@@ -1,5 +1,7 @@
 # jaci
 
+English | [Russian](README.ru.md)
+
 **Just Another Code Indexer.** Finds the script you already have before you - or your coding agent - write a new one.
 
 Long agent sessions leave hundreds of small scripts behind. Each does its job, nobody remembers it a week later, and the same script gets written again. jaci keeps an index of them and answers a question in plain words with a few short lines. The agent reads only those lines instead of a list of every script.

@@ -17,7 +17,6 @@ At the end of this page jaci answers a question about your own scripts. It takes
 
 - Windows. The code has branches for other systems, but nobody has checked them.
 - Git and Rust 1.91 or newer: `cargo --version`.
-- Access to the repository: it is private.
 
 ## 1. Install
 
