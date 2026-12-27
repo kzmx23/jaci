@@ -1,6 +1,6 @@
 # Working on jaci
 
-- Everything is in English: code, comments, messages, documentation, commits. Cyrillic letters are allowed only in `src/lang/ru.rs`.
+- Everything is in English: code, comments, messages, documentation, commits. Cyrillic letters are allowed only in `src/lang/ru.rs` and `README.ru.md`.
 - Output goes into the context of an agent. Every extra line costs. A search answer stays under 1,500 characters.
 - A hook never blocks work because of its own failure: it prints a `systemMessage` and exits with code 0.
 - No real names, paths or data in tests and examples.
@@ -19,7 +19,7 @@
 | `src/hook.rs` | Claude Code hooks and `keep` |
 | `src/view.rs` | what the commands print |
 | `src/bench.rs`, `src/doctor.rs` | quality and health checks |
-| `docs/` | the only place for facts about commands, settings and hooks; `README.md` links to it |
+| `docs/` | the only place for facts about commands, settings and hooks; `README.md` and its Russian translation `README.ru.md` link to it and change together |
 | `claude/commands/jaci.md` | source of the `/jaci` command; the copy in `~/.claude/commands` is made from it |
 
 A change of a command, a setting, a limit or a message changes its page in `docs/` in the same commit.
