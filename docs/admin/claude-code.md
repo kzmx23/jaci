@@ -7,8 +7,8 @@ sources:
   - src/hook.rs:116 # fn check(
   - src/hook.rs:17 # const SAME_CONTENT
   - src/hook.rs:19 # const SAME_PURPOSE
-  - src/hook.rs:187 # fn is_test
-  - src/hook.rs:195 # fn has_older_version
+  - src/hook.rs:192 # fn is_test
+  - src/hook.rs:200 # fn has_older_version
   - src/hook.rs:58 # pub fn post_write
   - src/hook.rs:104 # fn answer(
 status: reviewed
@@ -20,7 +20,7 @@ With the hooks the agent searches before it writes a new script and cannot repea
 
 ## Add the hooks
 
-Add this to `~/.claude/settings.json` and put your own path to the binary:
+`pwsh -File install.ps1 -Hooks` in the clone adds the hooks and the command below. By hand: add this to `~/.claude/settings.json` and put your own path to the binary:
 
 ```json
 {

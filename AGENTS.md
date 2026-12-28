@@ -20,8 +20,9 @@
 | `src/view.rs` | what the commands print |
 | `src/bench.rs`, `src/doctor.rs` | quality and health checks |
 | `docs/` | the only place for facts about commands, settings and hooks; `README.md` links to it |
+| `INSTALL.md`, `RUNBOOK.md`, `install.ps1` | a new computer; update and repair; the script that does both |
 | `claude/commands/jaci.md` | source of the `/jaci` command; the copy in `~/.claude/commands` is made from it |
 
-A change of a command, a setting, a limit or a message changes its page in `docs/` in the same commit.
+A change of a command, a setting, a limit or a message changes its page in `docs/` in the same commit. A change in the way to install or update changes `INSTALL.md`, `RUNBOOK.md` and `install.ps1`.
 
 Before a commit: `cargo fmt`, `cargo clippy --all-targets -- -D warnings`, `cargo test`. After a change in ranking or in the hook, compare `jaci bench` and `jaci stops` with the previous numbers.

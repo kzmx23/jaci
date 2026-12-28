@@ -7,7 +7,7 @@ sources:
   - src/extract.rs:48 # fn leading_comment
   - src/extract.rs:93 # fn functions(
   - src/registry.rs:25 # pub fn read(
-  - src/config.rs:87 # pub struct ProjectSettings
+  - src/config.rs:90 # pub struct ProjectSettings
   - src/lang/en.rs:9 # USAGE_MARKERS
 status: reviewed
 ---

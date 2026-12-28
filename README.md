@@ -22,27 +22,23 @@ With the hooks of Claude Code jaci also stops a new script that was not searched
 
 ## Quick start
 
-Needs Rust 1.91 or newer. Developed and checked on Windows.
+Developed and checked on Windows. Needs PowerShell 7, Rust and the C++ build tools; [INSTALL.md](INSTALL.md) starts from a clean computer.
 
 ```
 git clone https://github.com/kzmx23/jaci
-cargo install --path jaci
+cd jaci
+pwsh -File install.ps1 -Projects C:\work\projects -Hooks
 ```
 
-Create `%APPDATA%\jaci\config.toml`:
-
-```toml
-[[roots]]
-path = "C:/work/projects"   # every direct child is a project
-```
-
-Then `jaci update`, `jaci doctor` and the first question.
+`-Projects` is the folder whose direct children are your projects. `-Hooks` connects Claude Code and is optional. Then ask the first question.
 
 ## Documentation
 
 | Page | Read it to |
 |---|---|
-| [Getting started](docs/user/getting-started.md) | install jaci and get the first answer |
+| [Install](INSTALL.md) | set jaci up on a new computer |
+| [Runbook](RUNBOOK.md) | update, move, repair, remove |
+| [Getting started](docs/user/getting-started.md) | get the first answer |
 | [Commands](docs/user/commands.md) | look up a command, an option, an output line |
 | [Describe scripts](docs/user/describe-scripts.md) | make scripts easy to find: first line, registry, synonyms |
 | [Troubleshooting](docs/user/troubleshooting.md) | fix a poor answer or an error |

@@ -4,8 +4,8 @@ type: reference
 audience: admin
 sources:
   - src/config.rs:57 # pub struct Config
-  - src/config.rs:76 # pub struct Root
-  - src/config.rs:87 # pub struct ProjectSettings
+  - src/config.rs:79 # pub struct Root
+  - src/config.rs:90 # pub struct ProjectSettings
   - src/config.rs:12 # const NOISE
   - src/config.rs:32 # const EXTENSIONS
   - src/paths.rs:76 # pub fn config_dir

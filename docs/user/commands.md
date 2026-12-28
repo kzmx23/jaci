@@ -7,7 +7,7 @@ sources:
   - src/view.rs:82 # pub fn search(
   - src/view.rs:146 # pub fn show(
   - src/view.rs:201 # pub fn update(
-  - src/hook.rs:260 # pub fn keep(
+  - src/hook.rs:265 # pub fn keep(
   - src/bench.rs:20 # pub fn run(
   - src/bench.rs:45 # pub fn stops(
   - src/doctor.rs:8 # pub fn run(

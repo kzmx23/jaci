@@ -11,13 +11,13 @@ status: reviewed
 
 # Getting started
 
-At the end of this page jaci answers a question about your own scripts. It takes about ten minutes, most of it is the build.
+At the end of this page jaci answers a question about your own scripts. It shows by hand what [install.ps1](../../INSTALL.md) does for you.
 
 ## Before you start
 
 - Windows. The code has branches for other systems, but nobody has checked them.
 - Git and Rust 1.91 or newer: `cargo --version`.
-- Access to the repository: it is private.
+- The C++ build tools, step 1 of [INSTALL.md](../../INSTALL.md).
 
 ## 1. Install
 
