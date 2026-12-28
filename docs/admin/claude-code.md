@@ -3,20 +3,20 @@ title: Claude Code: hooks and the /jaci command
 type: how-to
 audience: admin
 sources:
-  - src/hook.rs:52 # pub fn pre_write
-  - src/hook.rs:80 # fn check(
+  - src/hook.rs:54 # pub fn pre_write
+  - src/hook.rs:102 # fn check(
   - src/hook.rs:17 # const SAME_CONTENT
   - src/hook.rs:19 # const SAME_PURPOSE
-  - src/hook.rs:139 # fn is_test
-  - src/hook.rs:147 # fn has_older_version
-  - src/hook.rs:56 # pub fn post_write
-  - src/hook.rs:68 # fn answer(
+  - src/hook.rs:169 # fn is_test
+  - src/hook.rs:177 # fn has_older_version
+  - src/hook.rs:58 # pub fn post_write
+  - src/hook.rs:90 # fn answer(
 status: reviewed
 ---
 
 # Claude Code: hooks and the /jaci command
 
-With the hooks the agent cannot write a script that already exists without noticing it. With the command you search from the chat. Checked with Claude Code 2.1.358 on Windows.
+With the hooks the agent searches before it writes a new script and cannot repeat an existing one without noticing it. With the command you search from the chat. Checked with Claude Code 2.1.358 on Windows.
 
 ## Add the hooks
 
@@ -29,17 +29,19 @@ Add this to `~/.claude/settings.json` and put your own path to the binary:
       { "matcher": "Write", "hooks": [{ "type": "command", "command": "C:/Users/me/.cargo/bin/jaci.exe", "args": ["hook", "pre-write"], "timeout": 5 }] }
     ],
     "PostToolUse": [
-      { "matcher": "Write|Edit", "hooks": [{ "type": "command", "command": "C:/Users/me/.cargo/bin/jaci.exe", "args": ["hook", "post-write"], "async": true }] }
+      { "matcher": "Write|Edit", "hooks": [{ "type": "command", "command": "C:/Users/me/.cargo/bin/jaci.exe", "args": ["hook", "post-write"], "async": true }] },
+      { "matcher": "Bash|PowerShell", "hooks": [{ "type": "command", "command": "C:/Users/me/.cargo/bin/jaci.exe", "args": ["hook", "post-shell"], "timeout": 5 }] }
     ]
   }
 }
 ```
 
 - With `args` the binary starts directly, without a shell.
-- `async` keeps the agent from waiting for the index.
+- `async` keeps the agent from waiting for the index. Do not use it for `post-shell`: a write right after the search would not see it.
+- Add `post-shell` together with `pre-write`: without it jaci never learns about a search and stops every new script.
 - If `hooks` already has these events, add the entries to their lists.
 
-Check: `jaci doctor` ends with `pre-write on, post-write on`.
+Check: `jaci doctor` ends with `pre-write on, post-write on, post-shell on`.
 
 ## Add the /jaci command
 
@@ -56,7 +58,7 @@ The agent runs jaci and lists the answers. It does not run the found scripts unt
 
 ## Tell the agent to search first
 
-The hook looks at a script that is already written. A search before that is cheaper. Add a line to `CLAUDE.md`:
+The hook stops the first new script of a session without a search, but by then the text is already written. A search before that is cheaper. Add a line to `CLAUDE.md`:
 
 ```markdown
 Before writing a new script run `jaci search "what it should do"`; details - `jaci show <path>`.
@@ -64,7 +66,16 @@ Before writing a new script run `jaci search "what it should do"`; details - `ja
 
 ## What happens before a write
 
-The hook compares the new text with the scripts of the project and of the shared roots. It stops the write when one of them:
+The hook asks two questions about a new script.
+
+**Has the agent searched?** One `jaci search` in the session is enough, in any project. Without it the write stops, and `jaci keep` does not work either:
+
+```
+jaci stopped the write of tools/draw_chart.py: no search for existing scripts in this session yet.
+Run: jaci search 'what the script does'. Then run a found script, add an option to it, or import from it. Your text is saved in .jaci/drafts/1_draw_chart.py.draft.
+```
+
+**Does a script for this job exist?** The hook compares the new text with the scripts of the project and of the shared roots. It stops the write when one of them:
 
 - shares at least 50 % of the text, estimated by a fingerprint, or
 - covers at least 85 % of the words of the new description; descriptions with fewer than 5 meaningful words are not compared.
@@ -88,6 +99,8 @@ These writes pass without questions:
 | fewer than 40 words | cheaper to write than to look for |
 | not a script, a skipped folder, a path outside the roots | not indexed |
 
+A linked git worktree counts as the project of its main copy, wherever the worktree lies. Its files are checked, but not indexed.
+
 ## What happens after a write
 
 The file is read again at once, so the next question finds it. A write to a registry file refreshes the notes of its project. Scripts created by shell commands get into the index with the next refresh.
@@ -98,4 +111,4 @@ The write goes through, and you see a message such as `jaci: write check skipped
 
 ## Turn off
 
-Remove the two entries from `settings.json`. The search works without them.
+Remove the three entries from `settings.json`. The search works without them.

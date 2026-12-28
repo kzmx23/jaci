@@ -65,7 +65,16 @@ impl World {
 
     /// Runs a hook the way Claude Code does.
     fn hook(&self, event: &str, file: &str, content: &str) -> Value {
-        let input = json!({ "session_id": "s1", "cwd": self.path("work/shop"), "tool_name": "Write", "tool_input": { "file_path": file, "content": content } });
+        self.event(event, "s1", json!({ "file_path": file, "content": content }))
+    }
+
+    /// Tells jaci that the agent ran a shell command.
+    fn shell(&self, session: &str, command: &str) {
+        assert_eq!(self.event("post-shell", session, json!({ "command": command })), Value::Null);
+    }
+
+    fn event(&self, event: &str, session: &str, input: Value) -> Value {
+        let input = json!({ "session_id": session, "cwd": self.path("work/shop"), "tool_input": input });
         let mut child = self.command("work/shop", &["hook", event]).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
         child.stdin.take().unwrap().write_all(input.to_string().as_bytes()).unwrap();
         let out = child.wait_with_output().unwrap();
@@ -148,8 +157,49 @@ fn a_second_script_for_the_same_job_is_stopped_and_can_be_kept() {
 }
 
 #[test]
+fn a_new_script_waits_for_a_search_in_the_same_session() {
+    let world = World::new();
+    let chart = "\"\"\"Draws a chart of server load by hour for the weekly report\"\"\"\n".to_string()
+        + &"value = measure(hour) + offset * scale\n".repeat(20);
+    let reason = world.denial("tools/draw_chart.py", &chart).expect("no search yet");
+    assert!(reason.contains("jaci search") && reason.contains("jaci keep 1 --reason"), "{reason}");
+    let early = world.jaci("work/shop", &["keep", "1", "--reason", "nothing draws charts here"]);
+    assert_eq!(early.status.code(), Some(2), "keep is not a way around the search");
+    assert!(text(&early).contains("jaci search"), "{}", text(&early));
+
+    world.shell("s2", "jaci search 'draw a chart'");
+    world.shell("s1", "echo jaci is a search tool; jaci show x.py");
+    assert!(world.denial("tools/draw_chart.py", &chart).is_some(), "another session or another command does not count");
+
+    world.shell("s1", "cd tools && \"C:/Users/me/.cargo/bin/jaci.exe\" search --all 'draw a chart'");
+    assert_eq!(world.denial("tools/draw_chart.py", &chart), None);
+    assert!(world.denial("jobs/get_bills.py", &copy_of_loader()).is_some(), "a similar script is stopped after a search too");
+    let kept = world.jaci("work/shop", &["keep", "1", "--reason", "nothing draws charts here"]);
+    assert!(kept.status.success(), "{}", text(&kept));
+    assert_eq!(std::fs::read_to_string(world.path("work/shop/tools/draw_chart.py")).unwrap(), chart);
+}
+
+#[test]
+fn a_git_worktree_belongs_to_the_project_of_the_main_copy() {
+    let world = World::new();
+    let main = world.path("work/shop").display().to_string().replace('\\', "/");
+    world.put("copies/one/shop/.git", &format!("gitdir: {main}/.git/worktrees/one\n"));
+    let script = world.path("copies/one/shop/jobs/get_bills.py");
+    let reason = world.denial(script.to_str().unwrap(), &copy_of_loader()).expect("the worktree is checked like the project");
+    assert!(reason.contains("tools/load_invoices.py"), "{reason}");
+    let kept = world.jaci("work/shop", &["keep", "1", "--reason", "the old one cannot read sheets"]);
+    assert!(kept.status.success(), "{}", text(&kept));
+    assert!(script.exists() && !world.path("work/shop/jobs/get_bills.py").exists(), "the text goes where the agent wanted it");
+
+    world.put("copies/sub/.git", "gitdir: ../.git/modules/sub\n");
+    let foreign = world.path("copies/sub/get_bills.py");
+    assert_eq!(world.denial(foreign.to_str().unwrap(), &copy_of_loader()), None, "a submodule is not a worktree");
+}
+
+#[test]
 fn other_writes_pass_silently() {
     let world = World::new();
+    world.shell("s1", "jaci search 'chart of server load'");
     let other = "\"\"\"Draws a chart of server load by hour for the weekly report\"\"\"\n".to_string()
         + &"value = measure(hour) + offset * scale\n".repeat(20);
     for (file, content) in [

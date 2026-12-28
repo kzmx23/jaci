@@ -10,7 +10,7 @@ sources:
   - src/config.rs:32 # const EXTENSIONS
   - src/paths.rs:76 # pub fn config_dir
   - src/scan.rs:32 # pub fn project_of
-  - src/scan.rs:85 # pub fn scripts(
+  - src/scan.rs:98 # pub fn scripts(
 status: reviewed
 ---
 

@@ -3,14 +3,14 @@ title: Architecture
 type: explanation
 audience: developer
 sources:
-  - src/main.rs:108 # fn run(
-  - src/scan.rs:59 # pub fn projects(
+  - src/main.rs:110 # fn run(
+  - src/scan.rs:72 # pub fn projects(
   - src/update.rs:75 # fn update_project
   - src/update.rs:198 # pub fn in_background
   - src/store.rs:16 # const SCHEMA
   - src/store.rs:20 # const TABLES
-  - src/store.rs:259 # pub fn pick_originals
-  - src/store.rs:148 # fn recreate
+  - src/store.rs:262 # pub fn pick_originals
+  - src/store.rs:149 # fn recreate
 status: reviewed
 ---
 
@@ -65,10 +65,11 @@ SQLite in WAL mode, one file.
 | `search` | FTS5 table without stored text: name, head and tail of the description, purpose, functions, task |
 | `facts` | time and error of the last full update |
 | `decisions` | stopped writes: time, session, path, similar scripts, draft, reason |
+| `searches` | sessions that have searched: a new script passes only in them |
 
 **Originals.** Of files with the same content in one project one is the original: a script with a purpose from a registry, then the one with the shortest path. Only originals get into `search`, so copies do not fill the answer.
 
-**Schema version.** `SCHEMA` is stored in `user_version`. When the numbers differ, all tables except `decisions` are dropped, and the next search builds them again. Raise it after a change of tables or of extraction rules.
+**Schema version.** `SCHEMA` is stored in `user_version`. When the numbers differ, all tables except `decisions` and `searches` are dropped, and the next search builds them again. Raise it after a change of tables or of extraction rules.
 
 ## Failure policy
 

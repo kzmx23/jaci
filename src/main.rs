@@ -92,10 +92,12 @@ enum Command {
 
 #[derive(Subcommand)]
 enum HookEvent {
-    /// PreToolUse of Write: stop a script that already exists
+    /// PreToolUse of Write: stop a script that already exists or was not searched for
     PreWrite,
     /// PostToolUse of Write and Edit: index the file
     PostWrite,
+    /// PostToolUse of shell tools: remember that the agent has searched
+    PostShell,
 }
 
 fn main() {
@@ -114,6 +116,7 @@ fn run(cli: Cli) -> Result<()> {
         Command::Update { path, quiet } => view::update(path.as_deref(), quiet),
         Command::Hook { event: HookEvent::PreWrite } => hook::pre_write(),
         Command::Hook { event: HookEvent::PostWrite } => hook::post_write(),
+        Command::Hook { event: HookEvent::PostShell } => hook::post_shell(),
         Command::Keep { id, reason } => hook::keep(id, &reason),
         Command::Doctor => doctor::run(),
         Command::Stops { project, sample } => bench::stops(project, sample),

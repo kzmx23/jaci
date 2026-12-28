@@ -7,7 +7,7 @@ sources:
   - src/view.rs:82 # pub fn search(
   - src/view.rs:146 # pub fn show(
   - src/view.rs:200 # pub fn update(
-  - src/hook.rs:212 # pub fn keep(
+  - src/hook.rs:242 # pub fn keep(
   - src/bench.rs:20 # pub fn run(
   - src/bench.rs:45 # pub fn stops(
   - src/doctor.rs:8 # pub fn run(
@@ -141,7 +141,7 @@ root: C:/work/tools ok
 index: C:\Users\me\AppData\Local\jaci\index.db (0 MB), 3 projects, 6 scripts, 6 unique, 0 of them without a description
 last full update: 0 min ago
 stopped writes: 1, kept with a reason: 1
-hooks in C:\Users\me\.claude\settings.json: pre-write on, post-write on
+hooks in C:\Users\me\.claude\settings.json: pre-write on, post-write on, post-shell on
 ```
 
 What to look at:
@@ -153,7 +153,7 @@ What to look at:
 | `last update FAILED: …` | the reason follows; answers may be old |
 | `registry of …: N names match no script or several` | rows of a registry that jaci could not use |
 | `without a description` | scripts that are found only by names of files and functions |
-| `pre-write OFF` | the hook is not in `~/.claude/settings.json`; other settings files are not checked |
+| `pre-write OFF`, `post-write OFF`, `post-shell OFF` | the hook is not in `~/.claude/settings.json`; other settings files are not checked |
 
 ## jaci bench
 
@@ -196,4 +196,4 @@ stopped 1 of 4: same text 0, same purpose 1; 0.7 ms per script
 
 ## jaci hook
 
-`jaci hook pre-write` and `jaci hook post-write` read an event of Claude Code from standard input. Setup and behaviour: [Claude Code](../admin/claude-code.md).
+`jaci hook pre-write`, `jaci hook post-write` and `jaci hook post-shell` read an event of Claude Code from standard input. Setup and behaviour: [Claude Code](../admin/claude-code.md).

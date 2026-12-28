@@ -13,7 +13,7 @@ use crate::scan::Project;
 use crate::text::{first_words, index_text};
 
 /// Raise when the tables or the extraction rules change: the index is rebuilt.
-const SCHEMA: i64 = 3;
+const SCHEMA: i64 = 4;
 /// The first words of a description say what the script is for; the rest is detail.
 pub const HEAD_WORDS: usize = 25;
 
@@ -34,6 +34,7 @@ CREATE VIRTUAL TABLE search USING fts5(name, head, tail, purpose, functions, tas
 CREATE TABLE facts(key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE decisions(id INTEGER PRIMARY KEY, at INTEGER NOT NULL, session TEXT NOT NULL, path TEXT NOT NULL, similar TEXT NOT NULL,
     draft TEXT NOT NULL, reason TEXT NOT NULL DEFAULT '');
+CREATE TABLE searches(session TEXT PRIMARY KEY, at INTEGER NOT NULL);
 ";
 
 pub struct Store {
@@ -144,13 +145,15 @@ impl Store {
         Ok(self.db.query_row("PRAGMA user_version", [], |r| r.get(0))?)
     }
 
-    /// Drops everything except the log of decisions, which cannot be collected again.
+    /// Drops everything except the logs of decisions and searches, which cannot be collected again.
     fn recreate(&mut self) -> Result<()> {
         let tx = self.db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
         let current: i64 = tx.query_row("PRAGMA user_version", [], |r| r.get(0))?;
         if current != SCHEMA {
             tx.execute_batch("DROP TABLE IF EXISTS search; DROP TABLE IF EXISTS sketches; DROP TABLE IF EXISTS files; DROP TABLE IF EXISTS projects; DROP TABLE IF EXISTS facts;")?;
-            tx.execute_batch(&TABLES.replace("CREATE TABLE decisions", "CREATE TABLE IF NOT EXISTS decisions"))?;
+            let kept =
+                |sql: String, table: &str| sql.replace(&format!("CREATE TABLE {table}"), &format!("CREATE TABLE IF NOT EXISTS {table}"));
+            tx.execute_batch(&["decisions", "searches"].into_iter().fold(TABLES.to_string(), kept))?;
             tx.pragma_update(None, "user_version", SCHEMA)?;
         }
         tx.commit()?;
@@ -327,6 +330,15 @@ impl Store {
             params![decision.at, decision.session, decision.path, decision.similar, decision.draft],
         )?;
         Ok(self.db.last_insert_rowid())
+    }
+
+    pub fn add_search(&self, session: &str, at: i64) -> Result<()> {
+        self.db.execute("INSERT INTO searches VALUES(?1, ?2) ON CONFLICT(session) DO UPDATE SET at = ?2", params![session, at])?;
+        Ok(())
+    }
+
+    pub fn has_searched(&self, session: &str) -> Result<bool> {
+        Ok(self.db.query_row("SELECT EXISTS(SELECT 1 FROM searches WHERE session = ?1)", [session], |r| r.get(0))?)
     }
 
     pub fn set_draft(&self, id: i64, draft: &str) -> Result<()> {

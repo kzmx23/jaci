@@ -18,7 +18,7 @@ One binary, no server, no daemon. An answer takes about 40 ms with process start
 | 2 | `jaci show <path or name>` | description, how to run it, functions, who made it and why |
 | 3 | open the file | the script itself |
 
-With the hooks of Claude Code jaci also stops a write that repeats an existing script, keeps the text and shows what to read instead.
+With the hooks of Claude Code jaci also stops a new script that was not searched for or repeats an existing one, keeps the text and shows what to read instead.
 
 ## Quick start
 

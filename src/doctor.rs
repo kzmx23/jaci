@@ -51,5 +51,6 @@ fn hooks() -> String {
     let path = std::path::Path::new(&home).join(".claude").join("settings.json");
     let text = std::fs::read_to_string(&path).unwrap_or_default();
     let state = |name: &str| if text.contains(name) { "on" } else { "OFF" };
-    format!("hooks in {}: pre-write {}, post-write {}", path.display(), state("pre-write"), state("post-write"))
+    let events = ["pre-write", "post-write", "post-shell"].map(|name| format!("{name} {}", state(name)));
+    format!("hooks in {}: {}", path.display(), events.join(", "))
 }

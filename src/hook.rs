@@ -1,4 +1,4 @@
-//! Claude Code hooks. Before a new script is written, look for one that already does the job;
+//! Claude Code hooks. A new script is written only after a search in the same session and only when none does the job yet;
 //! after a write, put the file into the index. A failure of the check never blocks the write.
 use std::io::Read;
 use std::path::Path;
@@ -39,6 +39,8 @@ struct Input {
     #[serde(default)]
     file_path: String,
     content: Option<String>,
+    #[serde(default)]
+    command: String,
 }
 
 /// An existing script that is close to the new one.
@@ -64,6 +66,26 @@ pub fn post_write() -> Result<()> {
     })
 }
 
+/// Remembers that the agent has searched in this session.
+pub fn post_shell() -> Result<()> {
+    answer("search not noticed", |event| {
+        if is_search(&event.tool_input.command) {
+            Store::open()?.add_search(&event.session_id, update::now())?;
+        }
+        Ok(None)
+    })
+}
+
+/// `jaci search`, also by a full path, in quotes or in the middle of a longer command.
+fn is_search(command: &str) -> bool {
+    let words: Vec<&str> = command.split_whitespace().collect();
+    words.windows(2).any(|pair| {
+        let program = pair[0].trim_matches(['"', '\'']).to_lowercase().replace('\\', "/");
+        let name = program.rsplit(['/', ';', '&', '|', '(']).next().unwrap_or_default();
+        matches!(name, "jaci" | "jaci.exe") && pair[1] == "search"
+    })
+}
+
 /// Reads the event, prints the decision. An error becomes a visible message instead of a blocked tool.
 fn answer(what: &str, act: impl FnOnce(Event) -> Result<Option<Value>>) -> Result<()> {
     let mut text = String::new();
@@ -81,8 +103,9 @@ fn check(event: &Event) -> Result<Option<Value>> {
     let Some(content) = &event.tool_input.content else { return Ok(None) };
     let config = Config::load()?;
     let path = paths::absolute(&event.tool_input.file_path, Path::new(&event.cwd));
-    let Some(project) = scan::project_of(&config, &path) else { return Ok(None) };
-    let Some(inside) = paths::inside(&path, &project.root) else { return Ok(None) };
+    let home = scan::in_main_copy(&path);
+    let Some(project) = scan::project_of(&config, &home) else { return Ok(None) };
+    let Some(inside) = paths::inside(&home, &project.root) else { return Ok(None) };
     let settings = ProjectSettings::load(&project.root)?;
     if !config.is_script(inside) || config.skip(&settings)?.file(inside) || Path::new(&path).exists() {
         return Ok(None);
@@ -95,7 +118,7 @@ fn check(event: &Event) -> Result<Option<Value>> {
         bail!("the index is empty, run `jaci update`");
     }
     let similar = similar(&store, &config, &settings, &project, inside, content, None)?;
-    if similar.is_empty() {
+    if similar.is_empty() && store.has_searched(&event.session_id)? {
         return Ok(None);
     }
     let names: Vec<String> = similar.iter().map(|s| s.script.path()).collect();
@@ -120,6 +143,13 @@ fn check(event: &Event) -> Result<Option<Value>> {
 }
 
 fn reason(id: i64, inside: &str, draft: &str, project: &Project, similar: &[Similar]) -> String {
+    if similar.is_empty() {
+        return format!(
+            "jaci stopped the write of {inside}: no search for existing scripts in this session yet.\n\
+             Run: jaci search 'what the script does'. Then run a found script, add an option to it, or import from it. Your text is saved in {draft}.\n\
+             If none of them fits, put your text in place without sending it again: jaci keep {id} --reason \"what the found scripts cannot do\""
+        );
+    }
     let mut out = format!("jaci stopped the write of {inside}: a script for this job already exists.\n");
     for s in similar {
         let why = if s.content >= SAME_CONTENT {
@@ -216,7 +246,11 @@ pub fn keep(id: i64, reason: &str) -> Result<()> {
     let config = Config::load()?;
     let mut store = Store::open()?;
     let Some(decision) = store.decision(id)? else { bail!("no stopped write number {id}") };
-    let project = scan::project_of(&config, &decision.path).context("the project of this script is no longer in config.toml")?;
+    if decision.similar.is_empty() && !store.has_searched(&decision.session)? {
+        bail!("search first: jaci search 'what the script does'");
+    }
+    let project =
+        scan::project_of(&config, &scan::in_main_copy(&decision.path)).context("the project of this script is no longer in config.toml")?;
     let draft = format!("{}/{}", project.root, decision.draft);
     let target = Path::new(&decision.path);
     if target.exists() {
@@ -236,6 +270,22 @@ pub fn keep(id: i64, reason: &str) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_search_is_recognised_in_any_command() {
+        for command in [
+            "jaci search x",
+            "cd a && jaci search x",
+            "(jaci.exe search x)",
+            r"& 'C:\Users\me\.cargo\bin\jaci.exe' search x",
+            "a;jaci search x",
+        ] {
+            assert!(is_search(command), "{command}");
+        }
+        for command in ["jaci show search", "grep search jaci.md", "jaci --help", "jaci", ""] {
+            assert!(!is_search(command), "{command}");
+        }
+    }
 
     #[test]
     fn versions_of_one_file() {
