@@ -66,6 +66,9 @@ pub struct Config {
     /// `search` refreshes an index older than this in the background.
     #[serde(default = "default_stale_minutes")]
     pub stale_minutes: u64,
+    /// A search opens the way for new scripts for this long: a session can live for weeks.
+    #[serde(default = "default_search_hours")]
+    pub search_hours: u64,
     /// Folder inside a project for the text of stopped writes.
     #[serde(default = "default_drafts")]
     pub drafts: String,
@@ -96,6 +99,10 @@ fn default_extensions() -> Vec<String> {
 
 fn default_stale_minutes() -> u64 {
     60
+}
+
+fn default_search_hours() -> u64 {
+    4
 }
 
 fn default_drafts() -> String {
@@ -174,6 +181,7 @@ mod tests {
         let config = Config::parse("[[roots]]\npath = 'c:\\work\\'\n").unwrap();
         assert_eq!(config.roots[0].path, "C:/work");
         assert_eq!(config.stale_minutes, 60);
+        assert_eq!(config.search_hours, 4);
     }
 
     #[test]

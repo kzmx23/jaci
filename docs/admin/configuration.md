@@ -55,6 +55,7 @@ Keys without a section go above the first `[[roots]]`.
 | `registry` | [Markdown tables about scripts](../user/describe-scripts.md#keep-a-registry), paths inside a project; `*` works in the file name only | none |
 | `extensions` | what counts as a script; the list replaces the default one | `py sh ps1 psm1 js mjs cjs ts bat cmd sql` |
 | `stale_minutes` | `search` and the hook after a write refresh an older index in the background | 60 |
+| `search_hours` | how long one search in a session opens the way for new scripts | 4 |
 | `drafts` | where the hook saves the text of a stopped write, inside the project | `.jaci/drafts` |
 
 Keys of a root:

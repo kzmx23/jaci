@@ -58,7 +58,7 @@ The agent runs jaci and lists the answers. It does not run the found scripts unt
 
 ## Tell the agent to search first
 
-The hook stops the first new script of a session without a search, but by then the text is already written. A search before that is cheaper. Add a line to `CLAUDE.md`:
+The hook stops a new script without a recent search, but by then the text is already written. A search before that is cheaper. Add a line to `CLAUDE.md`:
 
 ```markdown
 Before writing a new script run `jaci search "what it should do"`; details - `jaci show <path>`.
@@ -68,10 +68,10 @@ Before writing a new script run `jaci search "what it should do"`; details - `ja
 
 The hook asks two questions about a new script.
 
-**Has the agent searched?** One `jaci search` in the session is enough, in any project. Without it the write stops, and `jaci keep` does not work either, even when the hook has named similar scripts:
+**Has the agent searched?** One `jaci search` in the session opens the way for 4 hours, in any project; the key [`search_hours`](configuration.md#configtoml) changes that. A session can live for weeks, and an old search says nothing about the next task. Without it the write stops, and `jaci keep` does not work either, even when the hook has named similar scripts:
 
 ```
-jaci stopped the write of tools/draw_chart.py: no search for existing scripts in this session yet.
+jaci stopped the write of tools/draw_chart.py: no search for existing scripts in this session in the last 4 h.
 Run: jaci search 'what the script does'. Then run a found script, add an option to it, or import from it. Your text is saved in .jaci/drafts/1_draw_chart.py.draft.
 ```
 

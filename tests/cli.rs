@@ -74,6 +74,12 @@ impl World {
         assert_eq!(self.event("post-shell", session, json!({ "command": command })), Value::Null);
     }
 
+    /// Moves every remembered search into the past.
+    fn age_searches(&self, hours: i64) {
+        let db = rusqlite::Connection::open(self.path("data/index.db")).unwrap();
+        assert!(db.execute("UPDATE searches SET at = at - ?1", [hours * 3600]).unwrap() > 0);
+    }
+
     fn event(&self, event: &str, session: &str, input: Value) -> Value {
         let input = json!({ "session_id": session, "cwd": self.path("work/shop"), "tool_input": input });
         let mut child = self.command("work/shop", &["hook", event]).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
@@ -184,6 +190,23 @@ fn a_new_script_waits_for_a_search_in_the_same_session() {
     let kept = world.jaci("work/shop", &["keep", "1", "--reason", "nothing draws charts here"]);
     assert!(kept.status.success(), "{}", text(&kept));
     assert_eq!(std::fs::read_to_string(world.path("work/shop/tools/draw_chart.py")).unwrap(), chart);
+}
+
+#[test]
+fn an_old_search_does_not_open_the_way_in_a_long_session() {
+    let world = World::new();
+    let chart = "\"\"\"Draws a chart of server load by hour for the weekly report\"\"\"\n".to_string()
+        + &"value = measure(hour) + offset * scale\n".repeat(20);
+    world.shell("s1", "jaci search 'draw a chart'");
+    world.age_searches(3);
+    assert_eq!(world.denial("tools/draw_chart.py", &chart), None, "the search is recent");
+    world.age_searches(2);
+    let reason = world.denial("tools/draw_chart.py", &chart).expect("the search is five hours old");
+    assert!(reason.contains("in the last 4 h"), "{reason}");
+    let early = world.jaci("work/shop", &["keep", "1", "--reason", "nothing draws charts here"]);
+    assert_eq!(early.status.code(), Some(2), "keep needs a recent search too");
+    world.shell("s1", "jaci search 'draw a chart'");
+    assert_eq!(world.denial("tools/draw_chart.py", &chart), None);
 }
 
 #[test]

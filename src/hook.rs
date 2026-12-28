@@ -1,4 +1,4 @@
-//! Claude Code hooks. A new script is written only after a search in the same session and only when none does the job yet;
+//! Claude Code hooks. A new script is written only after a recent search in the same session and only when none does the job yet;
 //! after a write, put the file into the index. A failure of the check never blocks the write.
 use std::io::Read;
 use std::path::Path;
@@ -135,7 +135,7 @@ fn check(event: &Event) -> Result<Option<Value>> {
     if similar.is_empty() && event.session_id.is_empty() {
         bail!("the event has no session_id, a search cannot be checked");
     }
-    if similar.is_empty() && store.has_searched(&event.session_id)? {
+    if similar.is_empty() && searched(&store, &config, &event.session_id)? {
         return Ok(None);
     }
     let names: Vec<String> = similar.iter().map(|s| s.script.path()).collect();
@@ -156,14 +156,19 @@ fn check(event: &Event) -> Result<Option<Value>> {
     Ok(Some(json!({ "hookSpecificOutput": {
         "hookEventName": "PreToolUse",
         "permissionDecision": "deny",
-        "permissionDecisionReason": reason(id, inside, if home == path { &draft } else { &saved }, &project, &similar),
+        "permissionDecisionReason": reason(id, inside, if home == path { &draft } else { &saved }, &project, &similar, config.search_hours),
     }})))
 }
 
-fn reason(id: i64, inside: &str, draft: &str, project: &Project, similar: &[Similar]) -> String {
+/// One search does not cover the next task: a session can live for weeks.
+fn searched(store: &Store, config: &Config, session: &str) -> Result<bool> {
+    store.has_searched(session, update::now() - config.search_hours as i64 * 3600)
+}
+
+fn reason(id: i64, inside: &str, draft: &str, project: &Project, similar: &[Similar], hours: u64) -> String {
     if similar.is_empty() {
         return format!(
-            "jaci stopped the write of {inside}: no search for existing scripts in this session yet.\n\
+            "jaci stopped the write of {inside}: no search for existing scripts in this session in the last {hours} h.\n\
              Run: jaci search 'what the script does'. Then run a found script, add an option to it, or import from it. Your text is saved in {draft}.\n\
              If none of them fits, put your text in place without sending it again: jaci keep {id} --reason \"what the found scripts cannot do\""
         );
@@ -264,7 +269,7 @@ pub fn keep(id: i64, reason: &str) -> Result<()> {
     let config = Config::load()?;
     let mut store = Store::open()?;
     let Some(decision) = store.decision(id)? else { bail!("no stopped write number {id}") };
-    if !store.has_searched(&decision.session)? {
+    if !searched(&store, &config, &decision.session)? {
         bail!("search first: jaci search 'what the script does'");
     }
     let project =

@@ -65,7 +65,7 @@ SQLite in WAL mode, one file.
 | `search` | FTS5 table without stored text: name, head and tail of the description, purpose, functions, task |
 | `facts` | time and error of the last full update |
 | `decisions` | stopped writes: time, session, path, similar scripts, draft, reason |
-| `searches` | sessions that have searched: a new script passes only in them |
+| `searches` | sessions and the time of their last search: a new script passes for `search_hours` after it |
 
 **Originals.** Of files with the same content in one project one is the original: a script with a purpose from a registry, then the one with the shortest path. Only originals get into `search`, so copies do not fill the answer.
 

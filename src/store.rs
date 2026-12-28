@@ -337,8 +337,9 @@ impl Store {
         Ok(())
     }
 
-    pub fn has_searched(&self, session: &str) -> Result<bool> {
-        Ok(self.db.query_row("SELECT EXISTS(SELECT 1 FROM searches WHERE session = ?1)", [session], |r| r.get(0))?)
+    pub fn has_searched(&self, session: &str, since: i64) -> Result<bool> {
+        let found = "SELECT EXISTS(SELECT 1 FROM searches WHERE session = ?1 AND at >= ?2)";
+        Ok(self.db.query_row(found, params![session, since], |r| r.get(0))?)
     }
 
     pub fn set_draft(&self, id: i64, draft: &str) -> Result<()> {
