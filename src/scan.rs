@@ -44,12 +44,12 @@ pub fn project_of(config: &Config, path: &str) -> Option<Project> {
 /// The same file in the main copy of the repository when the path lies in a linked git worktree. Temporary worktrees of an
 /// agent are not in the settings, the project they come from is.
 pub fn in_main_copy(path: &str) -> String {
-    let main = Path::new(path).ancestors().skip(1).find_map(|dir| {
+    let main = Path::new(path).ancestors().find_map(|dir| {
         let link = std::fs::read_to_string(dir.join(".git")).ok()?; // a folder in the main copy, a file in a worktree
         let target = paths::absolute(link.trim().strip_prefix("gitdir:")?.trim(), dir);
         let (main, _) = target.split_once("/.git/worktrees/")?;
-        let inside = paths::inside(path, &paths::normal(&dir.to_string_lossy()))?;
-        Some(format!("{main}/{inside}"))
+        let inside = paths::inside(path, &paths::normal(&dir.to_string_lossy())).unwrap_or_default();
+        Some(format!("{main}/{inside}").trim_end_matches('/').to_string())
     });
     main.unwrap_or_else(|| path.to_string())
 }

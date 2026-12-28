@@ -70,19 +70,33 @@ pub fn post_write() -> Result<()> {
 pub fn post_shell() -> Result<()> {
     answer("search not noticed", |event| {
         if is_search(&event.tool_input.command) {
+            if event.session_id.is_empty() {
+                bail!("the event has no session_id");
+            }
             Store::open()?.add_search(&event.session_id, update::now())?;
         }
         Ok(None)
     })
 }
 
-/// `jaci search`, also by a full path, in quotes or in the middle of a longer command.
+/// Claude Code names its session to the commands it runs: a session whose settings have no `post-shell` yet is known this way.
+pub fn remember_search() -> Result<()> {
+    match std::env::var("CLAUDE_CODE_SESSION_ID") {
+        Ok(session) if !session.is_empty() => Store::open()?.add_search(&session, update::now()),
+        _ => Ok(()),
+    }
+}
+
+/// `jaci search` as a command: by a full path, after another command, after `NAME=value` or an option such as `-c`,
+/// but not as words of `echo`.
 fn is_search(command: &str) -> bool {
-    let words: Vec<&str> = command.split_whitespace().collect();
-    words.windows(2).any(|pair| {
-        let program = pair[0].trim_matches(['"', '\'']).to_lowercase().replace('\\', "/");
-        let name = program.rsplit(['/', ';', '&', '|', '(']).next().unwrap_or_default();
-        matches!(name, "jaci" | "jaci.exe") && pair[1] == "search"
+    let plain = command.replace(['"', '\''], "").replace('\\', "/").to_lowercase();
+    plain.split([';', '&', '|', '(', '{', '\n']).any(|part| {
+        let words: Vec<&str> = part.split_whitespace().collect();
+        words.windows(2).enumerate().any(|(at, pair)| {
+            let starts = at == 0 || words[at - 1].contains('=') || words[at - 1].starts_with('-');
+            starts && matches!(paths::file_name(pair[0]), "jaci" | "jaci.exe") && pair[1] == "search"
+        })
     })
 }
 
@@ -118,6 +132,9 @@ fn check(event: &Event) -> Result<Option<Value>> {
         bail!("the index is empty, run `jaci update`");
     }
     let similar = similar(&store, &config, &settings, &project, inside, content, None)?;
+    if similar.is_empty() && event.session_id.is_empty() {
+        bail!("the event has no session_id, a search cannot be checked");
+    }
     if similar.is_empty() && store.has_searched(&event.session_id)? {
         return Ok(None);
     }
@@ -133,12 +150,13 @@ fn check(event: &Event) -> Result<Option<Value>> {
     let draft = format!("{}/{id}_{}.draft", config.drafts, paths::file_name(inside));
     let full = Path::new(&project.root).join(&draft);
     std::fs::create_dir_all(full.parent().context("no folder for drafts")?)?;
+    let saved = paths::normal(&full.to_string_lossy()); // the agent works in a worktree, the draft is in the main copy
     std::fs::write(&full, content).with_context(|| format!("cannot save the draft {}", full.display()))?;
     store.set_draft(id, &draft)?;
     Ok(Some(json!({ "hookSpecificOutput": {
         "hookEventName": "PreToolUse",
         "permissionDecision": "deny",
-        "permissionDecisionReason": reason(id, inside, &draft, &project, &similar),
+        "permissionDecisionReason": reason(id, inside, if home == path { &draft } else { &saved }, &project, &similar),
     }})))
 }
 
@@ -246,7 +264,7 @@ pub fn keep(id: i64, reason: &str) -> Result<()> {
     let config = Config::load()?;
     let mut store = Store::open()?;
     let Some(decision) = store.decision(id)? else { bail!("no stopped write number {id}") };
-    if decision.similar.is_empty() && !store.has_searched(&decision.session)? {
+    if !store.has_searched(&decision.session)? {
         bail!("search first: jaci search 'what the script does'");
     }
     let project =
@@ -282,7 +300,10 @@ mod tests {
         ] {
             assert!(is_search(command), "{command}");
         }
-        for command in ["jaci show search", "grep search jaci.md", "jaci --help", "jaci", ""] {
+        for command in ["bash -lc 'jaci search x'", "X=1 jaci search x", "a && b; jaci search x"] {
+            assert!(is_search(command), "{command}");
+        }
+        for command in ["echo jaci search x", "jaci show search", "grep search jaci.md", "jaci --help", "jaci", ""] {
             assert!(!is_search(command), "{command}");
         }
     }

@@ -56,6 +56,7 @@ impl World {
         let mut command = Command::new(env!("CARGO_BIN_EXE_jaci"));
         command.args(args).current_dir(self.path(folder));
         command.env("JACI_CONFIG_DIR", self.path("config")).env("JACI_DATA_DIR", self.path("data"));
+        command.env_remove("CLAUDE_CODE_SESSION_ID");
         command
     }
 
@@ -146,6 +147,12 @@ fn a_second_script_for_the_same_job_is_stopped_and_can_be_kept() {
     assert!(!world.path("work/shop/jobs/get_bills.py").exists());
 
     assert_eq!(world.jaci("work/shop", &["keep", "1", "--reason", "no"]).status.code(), Some(2), "a reason is required");
+    assert_eq!(
+        world.jaci("work/blog", &["keep", "1", "--reason", "the old one cannot read sheets"]).status.code(),
+        Some(2),
+        "search first"
+    );
+    world.shell("s1", "jaci search 'load invoices'");
     let kept = world.jaci("work/blog", &["keep", "1", "--reason", "the old one cannot read sheets"]);
     assert!(kept.status.success(), "{}", text(&kept));
     assert_eq!(std::fs::read_to_string(world.path("work/shop/jobs/get_bills.py")).unwrap(), copy_of_loader());
@@ -180,6 +187,28 @@ fn a_new_script_waits_for_a_search_in_the_same_session() {
 }
 
 #[test]
+fn a_search_names_the_session_of_claude_code_without_a_hook() {
+    let world = World::new();
+    let chart = "\"\"\"Draws a chart of server load by hour for the weekly report\"\"\"\n".to_string()
+        + &"value = measure(hour) + offset * scale\n".repeat(20);
+    assert!(world.denial("tools/draw_chart.py", &chart).is_some());
+    let mut search = world.command("work/shop", &["search", "draw a chart"]);
+    assert!(search.env("CLAUDE_CODE_SESSION_ID", "s1").output().unwrap().status.success());
+    assert_eq!(world.denial("tools/draw_chart.py", &chart), None);
+}
+
+#[test]
+fn an_event_without_a_session_is_reported_and_does_not_block() {
+    let world = World::new();
+    let chart = "\"\"\"Draws a chart of server load by hour for the weekly report\"\"\"\n".to_string()
+        + &"value = measure(hour) + offset * scale\n".repeat(20);
+    let answer = world.event("pre-write", "", json!({ "file_path": "tools/draw_chart.py", "content": chart }));
+    assert!(answer["systemMessage"].as_str().unwrap().contains("session_id"), "{answer}");
+    let answer = world.event("post-shell", "", json!({ "command": "jaci search x" }));
+    assert!(answer["systemMessage"].as_str().unwrap().contains("session_id"), "{answer}");
+}
+
+#[test]
 fn a_git_worktree_belongs_to_the_project_of_the_main_copy() {
     let world = World::new();
     let main = world.path("work/shop").display().to_string().replace('\\', "/");
@@ -187,6 +216,11 @@ fn a_git_worktree_belongs_to_the_project_of_the_main_copy() {
     let script = world.path("copies/one/shop/jobs/get_bills.py");
     let reason = world.denial(script.to_str().unwrap(), &copy_of_loader()).expect("the worktree is checked like the project");
     assert!(reason.contains("tools/load_invoices.py"), "{reason}");
+    assert!(reason.contains(&format!("{main}/.jaci/drafts/1_get_bills.py.draft")), "the draft is named by its full path: {reason}");
+    assert!(text(&world.jaci("copies/one/shop", &["show", "tools/load_invoices.py"])).contains("Loads monthly invoices"));
+    let answer = text(&world.jaci("copies/one/shop", &["search", "load invoices"]));
+    assert!(answer.starts_with("- tools/load_invoices.py"), "a search inside the worktree looks in the project: {answer}");
+    world.shell("s1", "jaci search 'load invoices'");
     let kept = world.jaci("work/shop", &["keep", "1", "--reason", "the old one cannot read sheets"]);
     assert!(kept.status.success(), "{}", text(&kept));
     assert!(script.exists() && !world.path("work/shop/jobs/get_bills.py").exists(), "the text goes where the agent wanted it");

@@ -33,7 +33,7 @@ pub fn here() -> Result<PathBuf> {
 /// Searches one project or, when the current folder is in no project, all of them.
 pub fn answer(store: &Store, config: &Config, question: &str, scope: &Scope, limit: usize) -> Result<Answer> {
     let folder = paths::absolute(scope.project.as_deref().unwrap_or("."), &here()?);
-    let project = if scope.all { None } else { scan::project_of(config, &folder) };
+    let project = if scope.all { None } else { scan::project_of(config, &scan::in_main_copy(&folder)) };
     if project.is_none() && scope.project.is_some() {
         bail!("{folder} is in no project of config.toml");
     }
@@ -147,12 +147,13 @@ pub fn show(script: &str) -> Result<()> {
     let config = Config::load()?;
     let store = Store::open()?;
     let path = paths::absolute(script, &here()?);
-    let project = scan::project_of(&config, &path);
+    let home = scan::in_main_copy(&path);
+    let project = scan::project_of(&config, &home);
     let mut found = Vec::new();
     // A path from an answer is relative to the project, not to the current folder.
-    let current = scan::project_of(&config, &paths::absolute(".", &here()?));
+    let current = scan::project_of(&config, &scan::in_main_copy(&paths::absolute(".", &here()?)));
     for (project, inside) in [
-        project.as_ref().and_then(|p| Some((p, paths::inside(&path, &p.root)?.to_string()))),
+        project.as_ref().and_then(|p| Some((p, paths::inside(&home, &p.root)?.to_string()))),
         current.as_ref().map(|p| (p, paths::normal(script))),
     ]
     .into_iter()

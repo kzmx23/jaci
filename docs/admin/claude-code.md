@@ -4,13 +4,13 @@ type: how-to
 audience: admin
 sources:
   - src/hook.rs:54 # pub fn pre_write
-  - src/hook.rs:102 # fn check(
+  - src/hook.rs:116 # fn check(
   - src/hook.rs:17 # const SAME_CONTENT
   - src/hook.rs:19 # const SAME_PURPOSE
-  - src/hook.rs:169 # fn is_test
-  - src/hook.rs:177 # fn has_older_version
+  - src/hook.rs:187 # fn is_test
+  - src/hook.rs:195 # fn has_older_version
   - src/hook.rs:58 # pub fn post_write
-  - src/hook.rs:90 # fn answer(
+  - src/hook.rs:104 # fn answer(
 status: reviewed
 ---
 
@@ -38,7 +38,7 @@ Add this to `~/.claude/settings.json` and put your own path to the binary:
 
 - With `args` the binary starts directly, without a shell.
 - `async` keeps the agent from waiting for the index. Do not use it for `post-shell`: a write right after the search would not see it.
-- Add `post-shell` together with `pre-write`: without it jaci never learns about a search and stops every new script.
+- `post-shell` tells jaci about a search in other agents that run these hooks. In Claude Code `jaci search` also marks the session itself, by `CLAUDE_CODE_SESSION_ID`, so a session that started with older settings is not stuck.
 - If `hooks` already has these events, add the entries to their lists.
 
 Check: `jaci doctor` ends with `pre-write on, post-write on, post-shell on`.
@@ -68,7 +68,7 @@ Before writing a new script run `jaci search "what it should do"`; details - `ja
 
 The hook asks two questions about a new script.
 
-**Has the agent searched?** One `jaci search` in the session is enough, in any project. Without it the write stops, and `jaci keep` does not work either:
+**Has the agent searched?** One `jaci search` in the session is enough, in any project. Without it the write stops, and `jaci keep` does not work either, even when the hook has named similar scripts:
 
 ```
 jaci stopped the write of tools/draw_chart.py: no search for existing scripts in this session yet.

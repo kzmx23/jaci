@@ -5,7 +5,7 @@ audience: user
 sources:
   - src/config.rs:109 # no config file
   - src/view.rs:38 # is in no project of config.toml
-  - src/hook.rs:118 # the index is empty
+  - src/hook.rs:132 # the index is empty
   - src/scan.rs:13 # MAX_SIZE
   - src/update.rs:32 # try_lock
 status: reviewed

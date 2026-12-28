@@ -110,7 +110,8 @@ fn main() {
 fn run(cli: Cli) -> Result<()> {
     match cli.command {
         Command::Search { question, all, project, limit, json } => {
-            view::search(&question.join(" "), &view::Scope { all, project }, limit, json)
+            view::search(&question.join(" "), &view::Scope { all, project }, limit, json)?;
+            hook::remember_search()
         }
         Command::Show { script } => view::show(&script),
         Command::Update { path, quiet } => view::update(path.as_deref(), quiet),
